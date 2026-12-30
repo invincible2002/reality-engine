@@ -15,8 +15,11 @@ export const EntityGeometryKindSchema = z.enum([
   "cylinder",
   "cone",
   "torus",
+  "torus-knot",
   "icosahedron",
   "octahedron",
+  "dodecahedron",
+  "capsule",
   "plane",
   "ring",
 ]);
