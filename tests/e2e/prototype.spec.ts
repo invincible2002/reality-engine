@@ -83,6 +83,21 @@ test("prototype flow: landing hero, example prompt -> 5-stage mock generation ->
   await expect(inspector).toContainText("Relationships");
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, "generated-world-3d.png") });
 
+  // Exercise Guided Tour controls (start -> next -> exit)
+  await page.getByTestId("guided-tour-start").click();
+  await expect(page.getByTestId("guided-tour-bar")).toBeVisible();
+  await expect(page.getByTestId("guided-tour-bar")).toContainText("Stop 1 /");
+  await page.getByRole("button", { name: "Next tour stop" }).click();
+  await expect(page.getByTestId("guided-tour-bar")).toContainText("Stop 2 /");
+  await page.getByRole("button", { name: "Exit guided tour" }).click();
+  await expect(page.getByTestId("guided-tour-bar")).toBeHidden();
+
+  // Reloading the generated world URL resolves cleanly from server persistence
+  await page.reload();
+  await expect(page.getByTestId("active-world-title")).toContainText("Inside an Atom", {
+    timeout: 15_000,
+  });
+
   // Return to discovery hub via top bar link
   await page.getByRole("link", { name: "Back to discovery" }).click();
   await expect(page).toHaveURL(/\/explore$/, { timeout: 10_000 });

@@ -113,6 +113,7 @@ export interface PlanningOptions {
 export interface CompileOptions {
   readonly strictGeometry?: boolean;
   readonly includeCompanionWorld?: boolean;
+  readonly maxCompanionWorlds?: number;
   readonly seedOverride?: number;
   readonly clock?: () => Date;
 }

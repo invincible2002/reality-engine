@@ -1,7 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const siteOrigin = (() => {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (configured && (configured.startsWith("https://") || configured.startsWith("http://"))) {
+    return configured.replace(/\/+$/, "");
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return `https://${vercelUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  }
+  return "http://localhost:3000";
+})();
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "REALITY ENGINE — Explore Anything. Understand Everything.",
     template: "%s | REALITY ENGINE",

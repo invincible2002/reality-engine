@@ -5,7 +5,18 @@ import {
 import type { GenerationRequest } from "@/core/schema";
 import type { GenerationOptions, GenerationResult, WorldGenerator } from "./types";
 
+export { createServerOrchestrator } from "./factory";
 export { MockGenerator, type MockGeneratorConfig } from "./mock-generator";
+export {
+  LlmWorldPlanningService,
+  type ExternalLlmProvider,
+  type LlmPlannerConfig,
+} from "./providers/llm-planner";
+export {
+  GenerationResultCache,
+  SlidingWindowRateLimiter,
+  type RateLimitDecision,
+} from "./rate-limiter";
 export type { GenerationOptions, GenerationResult, WorldGenerator } from "./types";
 
 /**

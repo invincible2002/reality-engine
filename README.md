@@ -6,22 +6,28 @@ REALITY ENGINE is an interactive 3D exploration platform prototype built with Ne
 
 ## Prototype Status
 
-> **Offline Deterministic Prototype:** World generation in this release runs entirely locally through curated domain blueprints and deterministic compilation (`POST /api/worlds/generate`). Live external AI generation (Gemini/OpenAI/Anthropic), authentication, and Supabase database persistence are **not** connected in this version. Scientific and astronomical visualizations are illustrative models and labeled transparently.
+> **Offline Deterministic Prototype (Cloud & AI Ready):** By default, world generation runs locally through curated domain blueprints and deterministic compilation (`WORLD_GENERATOR_PROVIDER=mock`, `WORLD_REPOSITORY_PROVIDER=memory`). Server-only adapters for Supabase persistence and Gemini / OpenAI / Anthropic planners are built in and activate only when matching environment variables and credentials are configured. Scientific and astronomical visualizations are illustrative models and labeled transparently.
 
 ## Features
 
 - **Landing Experience (`/`)** — Sticky navigation, interactive Three.js orbital centerpiece (with reduced-motion support and SVG fallback), six clickable discovery example prompts, featured live world previews, three-step product overview, and prototype transparency notes.
-- **Discovery Hub (`/explore`)** — Validated natural-language prompt input, five-stage deterministic generation preview flow with cancel/edit controls, honest refusal feedback for unsupported topics, six scientific category cards, and curated featured discoveries.
+- **Discovery Hub (`/explore`)** — Validated natural-language prompt input, live SSE progress stream (`POST /api/worlds/generate?stream=1`) with safe cancellation and JSON fallback parsing, honest refusal feedback for unsupported or unsafe prompts, six scientific category cards, and curated featured discoveries.
 - **Interactive 3D Explorer (`/explore/[worldId]`)** — Full-viewport WebGL rendering powered by React Three Fiber and Drei:
   - **The Origin World** (`/explore/origin-world`) — Central nexus connecting macro and micro realms via live spatial portals.
   - **Cosmic World** (`/explore/cosmic-world`) — Illustrative planetary system with central star, ringed giant, and orbital paths.
   - **Micro World** (`/explore/micro-world`) — Illustrative cellular environment with translucent membrane, organelles, and molecular helix.
-  - **Session-Generated Demo Worlds** — Launch compiled worlds directly from `/explore` across six offline categories (_Universe & Astronomy_, _Human Biology_, _Physics & Matter_, _Earth & Geology_, _Technology & Computing_, and _Nature & Ecology_).
-- **Exploration Controls** — Direct 3D raycast object selection, orbit/zoom/pan with drag guard, camera focus (`F`) and reset (`R`), bottom zoom assistance controls, browser Back/Forward history sync, collapsible left World Navigation panel (_Objects_, _Overview_, _Portals_), right Object Inspector with disclosures and relationships, fullscreen toggle, quality selector, WebGL context-loss recovery, and accessible fallback mode.
-- **Provider-Independent Planning Engine (`src/core/planning/`)** — Input normalization, extensible `IntentClassifier` and `WorldPlanningService` contracts, strict Zod v4 `SemanticWorldPlan` validation with epistemic status separation, deterministic `DeterministicWorldCompiler`, and `WorldGenerationOrchestrator` with `AbortSignal` support.
+  - **Generated Worlds & Guided Tours** — Launch compiled worlds directly from `/explore` across six offline categories (_Universe & Astronomy_, _Human Biology_, _Physics & Matter_, _Earth & Geology_, _Technology & Computing_, and _Nature & Ecology_) with multi-portal companion worlds (`maxCompanionWorlds`), curved 3D `RelationshipEdges` with animated pulses, and a collapsible `GuidedTourBar` stepping through key entities and objectives.
+- **Exploration Controls** — Direct 3D raycast object selection, orbit/zoom/pan with drag guard, camera focus (`F`) and reset (`R`), bottom zoom assistance controls, browser Back/Forward history sync, collapsible left World Navigation panel (_Objects_, _Overview_, _Portals_), right Object Inspector with disclosures and relationships, fullscreen toggle, quality selector, WebGL context-loss recovery (`data-webgl-ready` readiness guard), and accessible fallback mode.
+- **Provider-Independent Planning Engine (`src/core/planning/`)** — Input normalization, prompt safety guardrails (`evaluatePromptSafety`), extensible `IntentClassifier` and `WorldPlanningService` contracts, strict Zod v4 `SemanticWorldPlan` validation with epistemic status separation and optional HTTPS-only `citations`, deterministic `DeterministicWorldCompiler`, and `WorldGenerationOrchestrator` with `AbortSignal` support.
+- **Server Persistence, AI Adapters & Protection (`src/services/`)**
+  - `src/services/persistence/` — `getServerPersistenceStore()` selecting `SupabaseWorldRepository` (PostgREST + Zod validation, migration in `supabase/migrations/0001_reality_engine_init.sql` with RLS policies) when configured, else a bounded process-local `InMemoryWorldRepository` fallback.
+  - `src/services/ai/` — `createServerOrchestrator()` switching between `DeterministicDemoPlanner` and server-only `LlmWorldPlanningService` (Gemini Interactions API, OpenAI, Anthropic), plus bounded `SlidingWindowRateLimiter` and `GenerationResultCache` TTL caching.
+- **SEO, Security Headers & Telemetry** — Security response headers in `next.config.ts`, `metadataBase` in `src/app/layout.tsx`, dynamic `src/app/opengraph-image.tsx`, `src/app/robots.ts`, `src/app/sitemap.ts`, bounded sensitive-key-scrubbing `src/lib/telemetry.ts`, and GitHub Actions CI (`.github/workflows/ci.yml`).
 - **API Endpoints**
   - `GET /api/health` — Non-sensitive runtime status check.
-  - `POST /api/worlds/generate` — Validates prompts and returns structured `intent`, `plan`, and `WorldGraph` JSON without external AI calls or persistence.
+  - `GET /api/worlds` — Lists built-in demo worlds and saved world summaries.
+  - `GET /api/worlds/[worldId]` — Validates `worldId` and returns `{ graph, plan }` for built-in or persisted worlds.
+  - `POST /api/worlds/generate` — Validates prompts, applies safety/rate-limit/cache checks, persists non-fatally, and returns JSON or live Server-Sent Events when `?stream=1` (or `Accept: text/event-stream`) is requested.
 
 ## Technology Stack
 
@@ -29,7 +35,7 @@ REALITY ENGINE is an interactive 3D exploration platform prototype built with Ne
 - **Styling:** Tailwind CSS 4.3.5
 - **3D Engine:** Three.js 0.187.0, React Three Fiber 9.8.2, Drei 10.7.9
 - **State & Validation:** Zustand 5.1.1, Zod 4.6.7
-- **Testing & Tooling:** Vitest 5.1.2, Testing Library, Playwright 1.66.1, ESLint 9, Prettier 3
+- **Testing & Tooling:** Vitest 5.1.2, Testing Library, Playwright 1.66.1, ESLint 9, Prettier 3, GitHub Actions CI
 - **Package Manager:** `pnpm` (Node.js `>= 22.0.0`)
 
 ## Installation
@@ -40,7 +46,7 @@ cd reality-engine
 pnpm install --frozen-lockfile
 ```
 
-Optionally copy `.env.example` to `.env.local` for local customization. No API keys or database credentials are required for the current offline prototype:
+Optionally copy `.env.example` to `.env.local` for local customization. No API keys or database credentials are required for the default offline mode:
 
 ```bash
 cp .env.example .env.local
@@ -48,8 +54,8 @@ cp .env.example .env.local
 
 Default runtime configuration:
 
-- `WORLD_GENERATOR_PROVIDER=mock`
-- `WORLD_REPOSITORY_PROVIDER=memory`
+- `WORLD_GENERATOR_PROVIDER=mock` (set to `gemini`, `openai`, or `anthropic` with `AI_API_KEY` to enable live LLM planning)
+- `WORLD_REPOSITORY_PROVIDER=memory` (set to `supabase` with Supabase URL/key and apply `supabase/migrations/0001_reality_engine_init.sql` to enable database persistence)
 
 ## Development
 
@@ -84,10 +90,10 @@ pnpm start
 
 ## Current Limitations
 
-- **Deterministic offline planner only:** No external language models or live research APIs are called. Prompts outside the six supported educational domains return a clear catalog refusal rather than generating unrelated scenes.
-- **Session-only generated worlds:** Worlds created from `/explore` are stored in client memory for the current session only. Refreshing a generated `/explore/world-...` URL displays a recovery view linking back to `/explore` and `/explore/origin-world`.
-- **Illustrative scientific visuals:** Planetary distances, atomic shells, geological strata, biological chambers, and cellular geometry are simplified conceptual visuals and not exact scientific reconstructions or medical advice.
-- **No user accounts or cloud storage:** Authentication, saved libraries, and Supabase integration are deferred to future phases.
+- **Default offline planner:** Without `AI_API_KEY` and a configured `WORLD_GENERATOR_PROVIDER`, no external language models or live research APIs are called. Prompts outside the six supported educational domains return a clear catalog refusal rather than generating unrelated scenes.
+- **Process-local fallback storage:** Without Supabase credentials configured, generated worlds are persisted in server memory (and client Zustand state) rather than a durable cloud database, so they reset on server restart or across serverless instances.
+- **Illustrative scientific visuals:** Planetary distances, atomic shells, geological strata, biological chambers, and cellular geometry are simplified conceptual visuals and not exact scientific reconstructions or medical advice. Orbital `RelationshipEdges` currently anchor to static entity `transform.position` coordinates rather than updating per frame for moving electrons.
+- **Authentication not yet wired:** User sign-in and account-scoped bookmark APIs are deferred until Supabase Auth is configured.
 
 ## Deployment
 
@@ -98,7 +104,7 @@ This project is configured for **Vercel** with Next.js App Router and `pnpm`:
 - **Root Directory:** `.`
 - **Install Command:** `pnpm install --frozen-lockfile`
 - **Build Command:** `pnpm build`
-- **Required Environment Variables:** None for the offline prototype (defaults safely to `mock` generator and `memory` repository).
+- **Required Environment Variables:** None for default offline mode (safely defaults to `mock` generator and `memory` repository). Optional production variables: `NEXT_PUBLIC_APP_URL`, `WORLD_GENERATOR_PROVIDER` + `AI_API_KEY`, and `WORLD_REPOSITORY_PROVIDER=supabase` + Supabase project credentials.
 
 ## License
 

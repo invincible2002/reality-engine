@@ -194,6 +194,11 @@ function detectParentCycles(entities: readonly SemanticEntityPlan[]): string[] {
   return cycleNodes;
 }
 
+export const CitationSchema = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  url: z.url().refine((value) => value.startsWith("https://"), "Citation URL must use https://."),
+});
+
 export const SemanticWorldPlanSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
@@ -220,6 +225,7 @@ export const SemanticWorldPlanSchema = z
     relatedConcepts: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
     interactiveOpportunities: z.array(z.string().trim().min(1).max(160)).max(10).default([]),
     portalSuggestions: z.array(PortalSuggestionSchema).max(6).default([]),
+    citations: z.array(CitationSchema).max(10).optional(),
     plannerMetadata: PlannerMetadataSchema,
   })
   .superRefine((plan, ctx) => {
@@ -347,4 +353,5 @@ export type EpistemicSummary = z.infer<typeof EpistemicSummarySchema>;
 export type DisclosureMetadata = z.infer<typeof DisclosureMetadataSchema>;
 export type PlanColorPalette = z.infer<typeof PlanColorPaletteSchema>;
 export type PlannerMetadata = z.infer<typeof PlannerMetadataSchema>;
+export type Citation = z.infer<typeof CitationSchema>;
 export type SemanticWorldPlan = z.infer<typeof SemanticWorldPlanSchema>;

@@ -590,9 +590,6 @@ export class DeterministicWorldCompiler implements WorldCompiler {
     const worlds: WorldSpec[] = [];
     const portals: PortalEdge[] = [];
 
-    const firstPortal = plan.portalSuggestions[0];
-    const shouldBuildCompanion = includeCompanionWorld && firstPortal !== undefined;
-
     const buildRootWorld = (): WorldSpec => ({
       schemaVersion: 1,
       id: rootWorldId,
@@ -627,25 +624,50 @@ export class DeterministicWorldCompiler implements WorldCompiler {
       updatedAt: nowIso,
     });
 
-    if (shouldBuildCompanion && compiledEntities.length < WORLD_LIMITS.MAX_ENTITIES_PER_WORLD) {
-      const anchorId = `portal-${firstPortal.id}`.slice(0, 64).replace(/-+$/g, "");
+    const maxCompanionWorlds = Math.max(1, Math.min(3, options.maxCompanionWorlds ?? 3));
+    const portalsToCompile = includeCompanionWorld
+      ? plan.portalSuggestions.slice(0, maxCompanionWorlds)
+      : [];
+
+    const companionWorlds: WorldSpec[] = [];
+
+    for (let pIdx = 0; pIdx < portalsToCompile.length; pIdx += 1) {
+      const suggestion = portalsToCompile[pIdx];
+      if (!suggestion) continue;
+
+      if (compiledEntities.length >= WORLD_LIMITS.MAX_ENTITIES_PER_WORLD) {
+        warnings.push({
+          code: "COMPANION_SKIPPED",
+          message: `Companion portal "${suggestion.label}" skipped because primary world reached entity limit.`,
+        });
+        break;
+      }
+
+      const anchorId = `portal-${suggestion.id}`.slice(0, 64).replace(/-+$/g, "");
       const uniqueAnchorId = compiledEntities.some((e) => e.id === anchorId)
-        ? `${anchorId}-anchor`.slice(0, 64)
+        ? `${anchorId}-${pIdx + 1}`.slice(0, 64)
         : anchorId;
-      const anchorX = roundCoord(Math.min(boundingRadius + 1.8, WORLD_LIMITS.MAX_WORLD_BOUND - 10));
+      const angle = pIdx === 0 ? 0.14 : -0.45 + pIdx * 0.72;
+      const anchorRadius = Math.min(boundingRadius + 1.8, WORLD_LIMITS.MAX_WORLD_BOUND - 10);
+      const anchorPos: Vec3 = [
+        roundCoord(Math.cos(angle) * anchorRadius),
+        1.8,
+        roundCoord(Math.sin(angle) * anchorRadius + (pIdx === 0 ? 0.8 : 0)),
+      ];
+
       compiledEntities.push({
         id: uniqueAnchorId,
-        label: firstPortal.label,
+        label: suggestion.label,
         category: "portal-anchor",
         geometry: "torus",
         transform: {
-          position: [anchorX, 1.8, 2.2],
-          rotation: [0, roundCoord(-Math.PI * 0.25), 0],
+          position: anchorPos,
+          rotation: [0, roundCoord(-angle - Math.PI * 0.25), 0],
           scale: [1.4, 1.4, 1.4],
         },
         material: {
-          color: firstPortal.color,
-          emissive: firstPortal.color,
+          color: suggestion.color,
+          emissive: suggestion.color,
           emissiveIntensity: 1.0,
           metalness: 0.45,
           roughness: 0.25,
@@ -653,33 +675,38 @@ export class DeterministicWorldCompiler implements WorldCompiler {
           wireframe: false,
         },
         interactive: true,
-        description: firstPortal.summary,
+        description: suggestion.summary,
         metadata: {
           classification: "Portal Anchor",
           epistemicStatus: "proposed-visual",
-          targetConcept: safeMetaString(firstPortal.targetConcept, warnings, uniqueAnchorId),
+          targetConcept: safeMetaString(suggestion.targetConcept, warnings, uniqueAnchorId),
         },
       });
 
-      const linkedWorldId = toSafeId("world", (seed + 7919) >>> 0, "companion");
+      const companionSeed = (seed + 7919 * (pIdx + 1)) >>> 0;
+      const linkedWorldId = toSafeId(
+        "world",
+        companionSeed,
+        pIdx === 0 ? "companion" : `companion-${pIdx + 1}`,
+      );
       portals.push({
-        id: toSafeId("portal", seed, "01"),
+        id: toSafeId("portal", seed, String(pIdx + 1).padStart(2, "0")),
         sourceWorldId: rootWorldId,
         targetWorldId: linkedWorldId,
         sourceEntityId: uniqueAnchorId,
         targetSpawnPosition: [0, 2, 11],
-        label: firstPortal.label,
-        relationship: firstPortal.relationship,
+        label: suggestion.label,
+        relationship: suggestion.relationship,
         bidirectional: true,
-        transition: firstPortal.transition,
-        color: firstPortal.color,
+        transition: suggestion.transition,
+        color: suggestion.color,
       });
 
       const companionConcepts = plan.relatedConcepts.slice(0, 5);
       const companionPositions = generateRingPositions({
         count: Math.max(1, companionConcepts.length),
         radius: 6.2,
-        seed: `companion:${seed}`,
+        seed: `companion:${companionSeed}`,
         baseY: 0.6,
         yJitter: 0.5,
       });
@@ -695,7 +722,7 @@ export class DeterministicWorldCompiler implements WorldCompiler {
           scale: idx === 0 ? [1.6, 1.6, 1.6] : [1.05, 1.05, 1.05],
         },
         material: {
-          color: idx === 0 ? plan.colorPalette.primary : plan.colorPalette.accent,
+          color: idx === 0 ? plan.colorPalette.primary : suggestion.color,
           emissive: idx === 0 ? plan.colorPalette.primary : undefined,
           emissiveIntensity: idx === 0 ? 0.35 : 0,
           metalness: 0.25,
@@ -715,13 +742,13 @@ export class DeterministicWorldCompiler implements WorldCompiler {
       if (companionEntities.length === 0) {
         companionEntities.push({
           id: "companion-overview",
-          label: firstPortal.targetConcept,
+          label: suggestion.targetConcept,
           category: "landmark",
           geometry: "icosahedron",
           transform: { position: [0, 0.6, 0], rotation: [0, 0, 0], scale: [1.6, 1.6, 1.6] },
           material: {
-            color: firstPortal.color,
-            emissive: firstPortal.color,
+            color: suggestion.color,
+            emissive: suggestion.color,
             emissiveIntensity: 0.3,
             metalness: 0.2,
             roughness: 0.5,
@@ -729,7 +756,7 @@ export class DeterministicWorldCompiler implements WorldCompiler {
             wireframe: false,
           },
           interactive: true,
-          description: firstPortal.summary,
+          description: suggestion.summary,
           metadata: {
             classification: "Companion Context",
             epistemicStatus: "illustrative-model",
@@ -738,15 +765,15 @@ export class DeterministicWorldCompiler implements WorldCompiler {
         });
       }
 
-      const companionWorld: WorldSpec = {
+      companionWorlds.push({
         schemaVersion: 1,
         id: linkedWorldId,
-        title: firstPortal.label,
-        summary: firstPortal.summary,
+        title: suggestion.label,
+        summary: suggestion.summary,
         sourceQuestion: plan.originalQuestion,
-        seed: (seed + 7919) >>> 0,
+        seed: companionSeed,
         themeTags: [plan.subjectCategory, "companion", "illustrative"],
-        environment: buildEnvironmentFromMood(firstPortal.targetMood),
+        environment: buildEnvironmentFromMood(suggestion.targetMood),
         camera: {
           position: [0, 6.4, 15.5],
           target: [0, 0.5, 0],
@@ -755,18 +782,10 @@ export class DeterministicWorldCompiler implements WorldCompiler {
         entities: companionEntities,
         createdAt: nowIso,
         updatedAt: nowIso,
-      };
-
-      worlds.push(buildRootWorld(), companionWorld);
-    } else {
-      if (shouldBuildCompanion) {
-        warnings.push({
-          code: "COMPANION_SKIPPED",
-          message: "Companion portal anchor skipped because primary world reached entity limit.",
-        });
-      }
-      worlds.push(buildRootWorld());
+      });
     }
+
+    worlds.push(buildRootWorld(), ...companionWorlds);
 
     const candidateGraph = {
       schemaVersion: 1 as const,

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SemanticWorldPlan } from "@/core/planning";
+import type { WorldGraph } from "@/core/schema";
 import { DEMO_WORLD_GRAPH, ORIGIN_WORLD_ID } from "@/core/worlds";
 import { PortalTransitionOverlay, RealityViewer } from "@/engine";
+import { recordTelemetry } from "@/lib/telemetry";
 import { useRealityStore } from "@/store";
 import { ExplorationHud } from "./ExplorationHud";
 
@@ -12,9 +15,9 @@ interface WorldExplorerProps {
 }
 
 /**
- * Coordinates graph hydration (both built-in demo worlds and session-generated
- * WorldGraphs), browser history synchronization, reduced-motion listening,
- * fullscreen API toggling, and keyboard shortcuts around the full-viewport 3D canvas.
+ * Coordinates graph hydration (built-in demo worlds, client session graphs, and
+ * server/Supabase persisted graphs via GET /api/worlds/[worldId]), browser history
+ * synchronization, reduced-motion listening, fullscreen toggling, and shortcuts.
  */
 export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -23,6 +26,7 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   const activeWorldId = useRealityStore((s) => s.activeWorldId);
   const customGraphs = useRealityStore((s) => s.customGraphs);
   const loadWorldGraph = useRealityStore((s) => s.loadWorldGraph);
+  const registerGeneratedGraph = useRealityStore((s) => s.registerGeneratedGraph);
   const setActiveWorld = useRealityStore((s) => s.setActiveWorld);
   const setReducedMotion = useRealityStore((s) => s.setReducedMotion);
   const setIsFullscreen = useRealityStore((s) => s.setIsFullscreen);
@@ -34,6 +38,8 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   const navigateBack = useRealityStore((s) => s.navigateBack);
   const navigateForward = useRealityStore((s) => s.navigateForward);
 
+  const [lookupStatus, setLookupStatus] = useState<"idle" | "loading" | "missing">("idle");
+
   const resolvedGraph = useMemo(() => {
     if (DEMO_WORLD_GRAPH.worlds.some((w) => w.id === initialWorldId)) {
       return DEMO_WORLD_GRAPH;
@@ -43,12 +49,52 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
     );
   }, [customGraphs, initialWorldId]);
 
+  // Attempt loading shared/persisted generated worlds from GET /api/worlds/[worldId]
+  useEffect(() => {
+    if (resolvedGraph) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setLookupStatus("loading");
+      void fetch(`/api/worlds/${encodeURIComponent(initialWorldId)}`, {
+        signal: controller.signal,
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            setLookupStatus("missing");
+            return;
+          }
+          const payload = (await res.json()) as {
+            status?: string;
+            graph?: WorldGraph;
+            plan?: SemanticWorldPlan | null;
+          };
+          if (payload.status === "ok" && payload.graph) {
+            const ok = registerGeneratedGraph(payload.graph, payload.plan ?? undefined);
+            setLookupStatus(ok ? "idle" : "missing");
+          } else {
+            setLookupStatus("missing");
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setLookupStatus("missing");
+          }
+        });
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [initialWorldId, registerGeneratedGraph, resolvedGraph]);
+
   const validInitialWorld = Boolean(resolvedGraph);
 
   useEffect(() => {
     if (!resolvedGraph) return;
     loadWorldGraph(resolvedGraph, initialWorldId);
     lastPushedWorldRef.current = initialWorldId;
+    recordTelemetry("world_entered", { worldId: initialWorldId });
   }, [initialWorldId, loadWorldGraph, resolvedGraph]);
 
   // Keep browser URL aligned when travelling between worlds via portals
@@ -61,6 +107,7 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
       window.history.pushState({ worldId: activeWorldId }, "", targetPath);
     }
     lastPushedWorldRef.current = activeWorldId;
+    recordTelemetry("portal_traveled", { targetWorldId: activeWorldId });
   }, [activeWorldId, validInitialWorld]);
 
   // Respond to browser Back / Forward buttons
@@ -168,6 +215,16 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   ]);
 
   if (!validInitialWorld) {
+    if (lookupStatus === "loading") {
+      return (
+        <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#060b19] px-6 text-center text-slate-200">
+          <p role="status" className="text-sm">
+            Checking saved worlds for &ldquo;{initialWorldId}&rdquo;…
+          </p>
+        </main>
+      );
+    }
+
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[#060b19] px-6 text-center text-slate-100">
         <p className="text-xs font-semibold tracking-[0.2em] text-amber-300 uppercase">
@@ -176,7 +233,7 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
         <h1 className="re-display text-3xl font-semibold">Unknown World Identifier</h1>
         <p className="max-w-md text-sm leading-relaxed text-slate-400">
           The requested world &ldquo;{initialWorldId}&rdquo; does not exist in the active World
-          Graph. Generated prototype worlds are stored for the current browser session only.
+          Graph. Connect Supabase persistence to share generated worlds across deployments.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link

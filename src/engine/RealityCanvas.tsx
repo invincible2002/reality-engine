@@ -94,6 +94,7 @@ function WebGLFallbackView({ reason }: { readonly reason: string }) {
 export function RealityCanvas() {
   const webglState = useWebGLCapability();
   const [contextLost, setContextLost] = useState(false);
+  const [webglReady, setWebglReady] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   const worldGraph = useRealityStore((s) => s.worldGraph);
@@ -128,6 +129,7 @@ export function RealityCanvas() {
       canvas.removeEventListener("webglcontextlost", onContextLost, false);
       canvas.removeEventListener("webglcontextrestored", onContextRestored, false);
     };
+    setWebglReady(true);
   }, []);
 
   useEffect(() => {
@@ -159,7 +161,11 @@ export function RealityCanvas() {
 
   return (
     <RealityErrorBoundary>
-      <div className="relative h-full w-full" data-testid="reality-canvas-container">
+      <div
+        className="relative h-full w-full"
+        data-testid="reality-canvas-container"
+        data-webgl-ready={webglReady ? "true" : "false"}
+      >
         <div
           className={contextLost ? "pointer-events-none h-full w-full opacity-0" : "h-full w-full"}
         >

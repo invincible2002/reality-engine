@@ -7,6 +7,7 @@ import type { QualityPreset } from "@/engine/disposal/quality";
 import { PortalGate } from "@/engine/portals/PortalGate";
 import { useRealityStore } from "@/store";
 import { AtmosphereLayer } from "./AtmosphereLayer";
+import { RelationshipEdges } from "./RelationshipEdges";
 import { WorldEntityMesh } from "./WorldEntityMesh";
 
 interface WorldRendererProps {
@@ -16,13 +17,14 @@ interface WorldRendererProps {
 /**
  * Renders the active validated WorldSpec dynamically from Zustand store state,
  * including realm-specific architectural/orbital/condenser accents, entity meshes,
- * and interactive portals mapped to real WorldGraph edges.
+ * semantic relationship connectors, and interactive portals mapped to real WorldGraph edges.
  */
 export function WorldRenderer({ preset }: WorldRendererProps) {
   const rootRef = useRef<THREE.Group>(null);
 
   const worldGraph = useRealityStore((s) => s.worldGraph);
   const activeWorldId = useRealityStore((s) => s.activeWorldId);
+  const customPlansByWorldId = useRealityStore((s) => s.customPlansByWorldId);
   const selectedEntityId = useRealityStore((s) => s.selectedEntityId);
   const hoveredEntityId = useRealityStore((s) => s.hoveredEntityId);
   const reducedMotion = useRealityStore((s) => s.reducedMotion);
@@ -35,6 +37,8 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
     () => (worldGraph && activeWorldId ? getWorldById(worldGraph, activeWorldId) : undefined),
     [worldGraph, activeWorldId],
   );
+
+  const activePlan = activeWorldId ? customPlansByWorldId[activeWorldId] : undefined;
 
   const outgoingPortals = useMemo(
     () => (worldGraph && activeWorldId ? getOutgoingPortals(worldGraph, activeWorldId) : []),
@@ -125,6 +129,16 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
             <meshBasicMaterial color="#7de2d1" transparent opacity={0.16} side={THREE.DoubleSide} />
           </mesh>
         </group>
+      )}
+
+      {/* Semantic relationship connectors for planned/generated worlds */}
+      {activePlan && activePlan.relationships.length > 0 && (
+        <RelationshipEdges
+          entities={world.entities}
+          relationships={activePlan.relationships}
+          selectedEntityId={selectedEntityId}
+          animate={animate}
+        />
       )}
 
       {/* World entities (skip raw portal-anchor placeholder meshes rendered by PortalGate) */}

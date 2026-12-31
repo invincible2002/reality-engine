@@ -117,50 +117,156 @@ export function ExploreHub() {
         block: "nearest",
       });
 
-      const apiPromise = fetch("/api/worlds/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: cleanedPrompt }),
-        signal: controller.signal,
-      }).then(async (res) => {
-        const payload = (await res.json()) as Record<string, unknown>;
-        return { ok: res.ok, status: res.status, payload };
-      });
+      const parseSseFrame = (
+        rawFrame: string,
+      ): { eventName: string; parsed: Record<string, unknown> } | null => {
+        const lines = rawFrame.split(/\r?\n/);
+        let eventName = "message";
+        const dataLines: string[] = [];
 
-      try {
-        // Advance smoothly through stages 1..3 while backend runs deterministically
-        for (let i = 1; i < GENERATION_DISPLAY_STAGES.length - 1; i += 1) {
-          await delay(stepDelay, controller.signal);
-          if (controller.signal.aborted) return;
-          setActiveStageIndex(i);
-          setProgress(GENERATION_DISPLAY_STAGES[i]?.targetProgress ?? 60);
+        for (const line of lines) {
+          if (line.startsWith(":")) continue;
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim() || "message";
+          } else if (line.startsWith("data:")) {
+            dataLines.push(line.slice(5).trimStart());
+          }
         }
 
-        const response = await apiPromise;
+        if (dataLines.length === 0) return null;
+
+        try {
+          const parsed = JSON.parse(dataLines.join("\n")) as unknown;
+          if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+            return null;
+          }
+          return { eventName, parsed: parsed as Record<string, unknown> };
+        } catch {
+          return null;
+        }
+      };
+
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+      try {
+        const response = await fetch("/api/worlds/generate?stream=1", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({ prompt: cleanedPrompt }),
+          signal: controller.signal,
+        });
+
+        const contentType = response.headers.get("content-type") ?? "";
+        let finalPayload: Record<string, unknown> | null = null;
+        let finalErrorPayload: Record<string, unknown> | null = null;
+
+        if (contentType.includes("text/event-stream") && response.body) {
+          reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          const handleFrame = async (rawFrame: string) => {
+            const frame = parseSseFrame(rawFrame);
+            if (!frame) return;
+
+            if (frame.eventName === "stage") {
+              const stageName = typeof frame.parsed.stage === "string" ? frame.parsed.stage : "";
+              const matchIdx = GENERATION_DISPLAY_STAGES.findIndex((s) =>
+                s.matches.includes(stageName as (typeof s.matches)[number]),
+              );
+              if (matchIdx >= 0) {
+                setActiveStageIndex(matchIdx);
+                setProgress(
+                  GENERATION_DISPLAY_STAGES[matchIdx]?.targetProgress ??
+                    (typeof frame.parsed.progress === "number" ? frame.parsed.progress : 50),
+                );
+                await delay(stepDelay, controller.signal);
+              }
+            } else if (frame.eventName === "result") {
+              finalPayload = frame.parsed;
+            } else if (frame.eventName === "error") {
+              finalErrorPayload = frame.parsed;
+            }
+          };
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (controller.signal.aborted) {
+              await reader.cancel().catch(() => {});
+              return;
+            }
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const frames = buffer.split(/\r?\n\r?\n/);
+            buffer = frames.pop() ?? "";
+            for (const frame of frames) {
+              if (controller.signal.aborted) {
+                await reader.cancel().catch(() => {});
+                return;
+              }
+              await handleFrame(frame);
+            }
+          }
+
+          buffer += decoder.decode();
+          if (buffer.trim() && !controller.signal.aborted) {
+            await handleFrame(buffer);
+          }
+        } else {
+          for (let i = 1; i < GENERATION_DISPLAY_STAGES.length - 1; i += 1) {
+            await delay(stepDelay, controller.signal);
+            if (controller.signal.aborted) return;
+            setActiveStageIndex(i);
+            setProgress(GENERATION_DISPLAY_STAGES[i]?.targetProgress ?? 60);
+          }
+
+          let json: Record<string, unknown> = {};
+          try {
+            const rawJson = (await response.json()) as unknown;
+            if (typeof rawJson === "object" && rawJson !== null && !Array.isArray(rawJson)) {
+              json = rawJson as Record<string, unknown>;
+            }
+          } catch {
+            json = {
+              status: "error",
+              error: {
+                code: "INVALID_RESPONSE",
+                message: "Server returned an unreadable response. Please try again.",
+              },
+            };
+          }
+
+          if (response.ok && json.status === "ok") {
+            finalPayload = json;
+          } else {
+            finalErrorPayload = json;
+          }
+        }
+
         if (controller.signal.aborted) return;
 
-        if (!response.ok || response.payload.status !== "ok") {
-          const errObj = response.payload.error as { code?: string; message?: string } | undefined;
-          const code = errObj?.code ?? "GENERATION_FAILED";
+        if (finalErrorPayload || !finalPayload || finalPayload.status !== "ok") {
+          const errSource = (finalErrorPayload ?? finalPayload ?? {}) as {
+            error?: { code?: string; message?: string };
+          };
+          const code = errSource.error?.code ?? "GENERATION_FAILED";
           setErrorCode(code);
-          setErrorMessage(errObj?.message ?? "This request could not be processed.");
+          setErrorMessage(errSource.error?.message ?? "This request could not be processed.");
           setStatus(
             code === "UNSUPPORTED_SUBJECT" || code === "AMBIGUOUS_PROMPT" ? "unsupported" : "error",
           );
           return;
         }
 
-        const finalIdx = GENERATION_DISPLAY_STAGES.length - 1;
-        setActiveStageIndex(finalIdx);
-        setProgress(96);
-        await delay(stepDelay, controller.signal);
-        if (controller.signal.aborted) return;
-
+        setActiveStageIndex(GENERATION_DISPLAY_STAGES.length - 1);
         setProgress(100);
         setGenerated({
-          intent: response.payload.intent as GeneratedPayload["intent"],
-          plan: response.payload.plan as GeneratedPayload["plan"],
-          graph: response.payload.graph as GeneratedPayload["graph"],
+          intent: finalPayload.intent as GeneratedPayload["intent"],
+          plan: finalPayload.plan as GeneratedPayload["plan"],
+          graph: finalPayload.graph as GeneratedPayload["graph"],
         });
         setStatus("success");
       } catch (error) {
@@ -172,6 +278,9 @@ export function ExploreHub() {
         setErrorMessage("Could not reach the local generation endpoint. Please try again.");
         setStatus("error");
       } finally {
+        if (reader && controller.signal.aborted) {
+          void reader.cancel().catch(() => {});
+        }
         if (abortRef.current === controller) {
           abortRef.current = null;
         }

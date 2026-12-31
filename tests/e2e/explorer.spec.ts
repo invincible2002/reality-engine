@@ -257,6 +257,11 @@ test("WebGL context loss recovers cleanly and WebGL unavailable shows interactiv
   await page.goto("/explore/origin-world");
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.locator('[data-testid="reality-canvas-container"][data-webgl-ready="true"]'),
+  ).toBeAttached({
+    timeout: 20_000,
+  });
 
   await page.evaluate(() => {
     const el = document.querySelector("canvas");

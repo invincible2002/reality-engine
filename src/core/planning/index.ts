@@ -1,3 +1,4 @@
+export { evaluatePromptSafety, type PromptSafetyResult } from "./safety";
 export { DeterministicWorldCompiler } from "./compiler/world-compiler";
 export {
   extractNormalizedTokens,
@@ -30,6 +31,7 @@ export {
   type SupportedSubjectCategory,
 } from "./schema/input";
 export {
+  CitationSchema,
   ConfidenceLevelSchema,
   DisclosureMetadataSchema,
   EntityAnimationHintSchema,
@@ -48,6 +50,7 @@ export {
   SemanticEntityPlanSchema,
   SemanticRelationshipSchema,
   SemanticWorldPlanSchema,
+  type Citation,
   type ConfidenceLevel,
   type DisclosureMetadata,
   type EntityAnimationHint,

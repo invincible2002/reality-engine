@@ -18,6 +18,7 @@ import {
   IconZoomOut,
 } from "@/components/ui/icons";
 import { useRealityStore, type QualityTierSetting } from "@/store";
+import { GuidedTourBar } from "./GuidedTourBar";
 import { ObjectInspector } from "./ObjectInspector";
 import { ObjectListPanel } from "./ObjectListPanel";
 import { PortalNav } from "./PortalNav";
@@ -309,7 +310,9 @@ export function ExplorationHud({
           </button>
         </div>
 
-        <p className="re-glass rounded-full px-3.5 py-1.5 text-[0.6875rem] text-slate-300">
+        <GuidedTourBar />
+
+        <p className="re-glass hidden rounded-full px-3.5 py-1.5 text-[0.6875rem] text-slate-300 xl:block">
           Drag to orbit · Scroll to zoom · Right-drag to pan · Click objects or portals ·{" "}
           <kbd className="font-mono text-sky-300">R</kbd> reset ·{" "}
           <kbd className="font-mono text-sky-300">F</kbd> focus
