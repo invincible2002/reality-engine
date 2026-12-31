@@ -55,6 +55,41 @@ export function CameraRig() {
     const currentFov = activeCamera instanceof THREE.PerspectiveCamera ? activeCamera.fov : 50;
     const targetFov = cameraCommand.fov ?? currentFov;
 
+    if (cameraCommand.kind === "zoom-step") {
+      const target = controls
+        ? controls.target.clone()
+        : new THREE.Vector3(...cameraCommand.target);
+      const offset = activeCamera.position.clone().sub(target);
+      const currentDist = Math.max(0.1, offset.length());
+      const factor = cameraCommand.zoomFactor ?? 1;
+      const nextDist = THREE.MathUtils.clamp(currentDist * factor, minDistance, maxDistance);
+      const endPos = target.clone().add(offset.normalize().multiplyScalar(nextDist));
+
+      if (cameraCommand.immediate || reducedMotion || motionPaused) {
+        activeCamera.position.copy(endPos);
+        if (controls) {
+          controls.update();
+        } else {
+          activeCamera.lookAt(target);
+        }
+        glideRef.current = null;
+        clearCameraCommand();
+        return;
+      }
+
+      glideRef.current = {
+        startPos: activeCamera.position.clone(),
+        endPos,
+        startTarget: target.clone(),
+        endTarget: target.clone(),
+        startFov: currentFov,
+        endFov: currentFov,
+        elapsed: 0,
+        duration: 0.35,
+      };
+      return;
+    }
+
     if (cameraCommand.immediate || reducedMotion || motionPaused) {
       activeCamera.position.set(...cameraCommand.position);
       if (controls) {
@@ -83,7 +118,15 @@ export function CameraRig() {
       elapsed: 0,
       duration: cameraCommand.kind === "focus-entity" ? 0.85 : 0.72,
     };
-  }, [cameraCommand, clearCameraCommand, getThree, motionPaused, reducedMotion]);
+  }, [
+    cameraCommand,
+    clearCameraCommand,
+    getThree,
+    maxDistance,
+    minDistance,
+    motionPaused,
+    reducedMotion,
+  ]);
 
   useFrame((state, delta) => {
     const glide = glideRef.current;

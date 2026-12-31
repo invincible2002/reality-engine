@@ -116,3 +116,80 @@ export function IconArrowRight({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconArrowUpRight({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path d="M7 17 17 7M8 7h9v9" />
+    </svg>
+  );
+}
+
+export function IconMenu({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+export function IconSearch({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+export function IconZoomIn({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M11 8v6M8 11h6" />
+    </svg>
+  );
+}
+
+export function IconZoomOut({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M8 11h6" />
+    </svg>
+  );
+}
+
+export function IconCheck({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path d="m5 12 4.5 4.5L19 7" />
+    </svg>
+  );
+}
+
+export function IconInfo({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 10v6M12 7h.01" />
+    </svg>
+  );
+}
+
+export function IconAlert({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path d="M12 3 2.5 20h19L12 3z" />
+      <path d="M12 9v4M12 17h.01" />
+    </svg>
+  );
+}
+
+export function IconSpark({ className }: IconProps) {
+  return (
+    <svg {...baseProps} className={className}>
+      <path d="m12 3 1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4L12 3z" />
+    </svg>
+  );
+}

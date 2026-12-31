@@ -66,6 +66,38 @@ export const createWorldSlice: StateCreator<RealityStoreState, [], [], WorldSlic
   worldGraph: null,
   activeWorldId: null,
   integrityReport: null,
+  customGraphs: {},
+  customPlansByWorldId: {},
+
+  registerGeneratedGraph: (rawGraph, plan) => {
+    const integrityReport = validateWorldGraphIntegrity(rawGraph);
+    const parsed = WorldGraphSchema.safeParse(rawGraph);
+    if (!parsed.success || !integrityReport.valid) {
+      set({
+        lastError:
+          integrityReport.issues.find((i) => i.severity === "error")?.message ??
+          "Generated WorldGraph failed validation.",
+      });
+      return false;
+    }
+
+    const graph = parsed.data;
+    set((state) => {
+      const nextGraphs = { ...state.customGraphs, [graph.id]: graph };
+      const nextPlans = { ...state.customPlansByWorldId };
+      if (plan) {
+        for (const world of graph.worlds) {
+          nextPlans[world.id] = plan;
+        }
+      }
+      return {
+        customGraphs: nextGraphs,
+        customPlansByWorldId: nextPlans,
+        lastError: null,
+      };
+    });
+    return true;
+  },
 
   loadWorldGraph: (rawGraph, initialWorldId) => {
     const integrityReport = validateWorldGraphIntegrity(rawGraph);

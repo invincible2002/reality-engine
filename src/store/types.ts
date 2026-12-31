@@ -1,4 +1,5 @@
 import type { GraphIntegrityReport } from "@/core/graph";
+import type { SemanticWorldPlan } from "@/core/planning";
 import type { GenerationStatus, PortalTransitionKind, Vec3, WorldGraph } from "@/core/schema";
 
 export type QualityTierSetting = "auto" | "high" | "balanced" | "low";
@@ -6,11 +7,12 @@ export type ResolvedQualityTier = "high" | "balanced" | "low";
 
 export interface CameraCommand {
   readonly id: number;
-  readonly kind: "reset" | "focus-entity" | "focus-portal" | "preset";
+  readonly kind: "reset" | "focus-entity" | "focus-portal" | "preset" | "zoom-step";
   readonly position: Vec3;
   readonly target: Vec3;
   readonly fov?: number;
   readonly immediate?: boolean;
+  readonly zoomFactor?: number;
 }
 
 export interface PortalTransitionState {
@@ -25,8 +27,11 @@ export interface WorldSlice {
   worldGraph: WorldGraph | null;
   activeWorldId: string | null;
   integrityReport: GraphIntegrityReport | null;
+  customGraphs: Record<string, WorldGraph>;
+  customPlansByWorldId: Record<string, SemanticWorldPlan>;
   loadWorldGraph: (graph: unknown, initialWorldId?: string) => boolean;
   setActiveWorld: (worldId: string, options?: { pushHistory?: boolean }) => boolean;
+  registerGeneratedGraph: (graph: WorldGraph, plan?: SemanticWorldPlan) => boolean;
 }
 
 export interface SelectionSlice {

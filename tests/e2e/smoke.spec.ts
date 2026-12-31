@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("landing page loads with REALITY ENGINE branding and realm launchers", async ({ page }) => {
+test("landing page loads with REALITY ENGINE branding, hero CTAs, and realm launchers", async ({
+  page,
+}) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
 
@@ -15,9 +17,12 @@ test("landing page loads with REALITY ENGINE branding and realm launchers", asyn
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "REALITY ENGINE" })).toBeVisible();
-  await expect(page.getByText("Explore Anything. Understand Everything.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Enter The Origin World/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Explore Anything\.?\s*Understand Everything\./i }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start Exploring" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Discover Worlds" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Enter THE ORIGIN WORLD/i })).toBeVisible();
   await expect(page.getByRole("link", { name: "System Health" })).toBeVisible();
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

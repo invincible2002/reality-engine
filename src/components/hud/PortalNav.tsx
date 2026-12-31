@@ -10,8 +10,8 @@ interface PortalNavProps {
 }
 
 /**
- * Portal navigation drawer displaying real validated outgoing WorldGraph edges
- * and browser-compatible back/forward world history controls.
+ * Refined glass portal navigation drawer displaying real validated outgoing
+ * WorldGraph edges and browser-compatible back/forward history controls.
  */
 export function PortalNav({ onNavigateHistory }: PortalNavProps) {
   const worldGraph = useRealityStore((s) => s.worldGraph);
@@ -36,15 +36,17 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
     <aside
       aria-label="Portal navigation"
       data-testid="portal-drawer"
-      className="pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[60vh] overflow-y-auto rounded-2xl border border-slate-700/70 bg-slate-950/88 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:top-24 sm:right-4 sm:bottom-auto sm:left-auto sm:max-h-[calc(100dvh-8rem)] sm:w-80"
+      className="re-glass-strong re-scroll pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[60vh] overflow-y-auto rounded-2xl p-4 text-slate-100 sm:top-28 sm:right-4 sm:bottom-auto sm:left-auto sm:max-h-[calc(100dvh-10.5rem)] sm:w-80"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-wide text-white">Connected Portals</h2>
+        <h2 className="re-display text-sm font-semibold tracking-wide text-white">
+          Connected Portals
+        </h2>
         <button
           type="button"
           onClick={() => setPortalDrawerOpen(false)}
           aria-label="Close portals"
-          className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none"
+          className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/8 hover:text-white"
         >
           <IconClose />
         </button>
@@ -55,7 +57,7 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
           type="button"
           disabled={!canGoBack}
           onClick={() => onNavigateHistory("back")}
-          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300/16 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-300/35 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <IconArrowLeft className="h-3.5 w-3.5" />
           Back
@@ -64,7 +66,7 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
           type="button"
           disabled={!canGoForward}
           onClick={() => onNavigateHistory("forward")}
-          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-300/16 bg-slate-900/70 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-slate-300/35 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Forward
           <IconArrowRight className="h-3.5 w-3.5" />
@@ -73,7 +75,7 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
 
       <ul className="mt-4 space-y-2.5">
         {outgoingPortals.length === 0 ? (
-          <li className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-xs text-slate-400">
+          <li className="rounded-xl border border-slate-300/12 bg-slate-900/50 p-3 text-xs text-slate-400">
             No outgoing portals are linked from this world.
           </li>
         ) : (
@@ -82,7 +84,7 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
               <button
                 type="button"
                 onClick={() => travelThroughPortal(conn.portal.id)}
-                className="w-full cursor-pointer rounded-xl border border-slate-700/80 bg-slate-900/70 p-3 text-left transition-colors hover:border-sky-400/70 hover:bg-slate-800/85 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none"
+                className="w-full cursor-pointer rounded-xl border border-slate-300/16 bg-slate-900/65 p-3 text-left transition-colors hover:border-sky-400/70 hover:bg-slate-800/80"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-white">{conn.portal.label}</span>
@@ -91,14 +93,14 @@ export function PortalNav({ onNavigateHistory }: PortalNavProps) {
                     style={{ backgroundColor: conn.portal.color ?? "#60a5fa" }}
                   />
                 </div>
-                <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
+                <p className="mt-1 line-clamp-2 text-[0.6875rem] text-slate-400">
                   {conn.targetWorld.summary}
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-[10px] tracking-wider text-slate-300 uppercase">
+                <div className="mt-2 flex items-center gap-2 text-[0.625rem] tracking-wider text-slate-300 uppercase">
                   <span className="rounded bg-slate-800 px-1.5 py-0.5">
                     {conn.portal.relationship.replace(/-/g, " ")}
                   </span>
-                  <span className="text-slate-500">{conn.portal.transition}</span>
+                  <span className="text-slate-400">{conn.portal.transition}</span>
                 </div>
               </button>
             </li>

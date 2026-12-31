@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { DEMO_WORLD_GRAPH, ORIGIN_WORLD_ID } from "@/core/worlds";
 import { PortalTransitionOverlay, RealityViewer } from "@/engine";
 import { useRealityStore } from "@/store";
@@ -12,7 +12,8 @@ interface WorldExplorerProps {
 }
 
 /**
- * Coordinates graph hydration, browser history synchronization, reduced-motion listening,
+ * Coordinates graph hydration (both built-in demo worlds and session-generated
+ * WorldGraphs), browser history synchronization, reduced-motion listening,
  * fullscreen API toggling, and keyboard shortcuts around the full-viewport 3D canvas.
  */
 export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
@@ -20,6 +21,7 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   const lastPushedWorldRef = useRef<string | null>(null);
 
   const activeWorldId = useRealityStore((s) => s.activeWorldId);
+  const customGraphs = useRealityStore((s) => s.customGraphs);
   const loadWorldGraph = useRealityStore((s) => s.loadWorldGraph);
   const setActiveWorld = useRealityStore((s) => s.setActiveWorld);
   const setReducedMotion = useRealityStore((s) => s.setReducedMotion);
@@ -32,13 +34,22 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
   const navigateBack = useRealityStore((s) => s.navigateBack);
   const navigateForward = useRealityStore((s) => s.navigateForward);
 
-  const validInitialWorld = DEMO_WORLD_GRAPH.worlds.some((w) => w.id === initialWorldId);
+  const resolvedGraph = useMemo(() => {
+    if (DEMO_WORLD_GRAPH.worlds.some((w) => w.id === initialWorldId)) {
+      return DEMO_WORLD_GRAPH;
+    }
+    return Object.values(customGraphs).find((graph) =>
+      graph.worlds.some((w) => w.id === initialWorldId),
+    );
+  }, [customGraphs, initialWorldId]);
+
+  const validInitialWorld = Boolean(resolvedGraph);
 
   useEffect(() => {
-    if (!validInitialWorld) return;
-    loadWorldGraph(DEMO_WORLD_GRAPH, initialWorldId);
+    if (!resolvedGraph) return;
+    loadWorldGraph(resolvedGraph, initialWorldId);
     lastPushedWorldRef.current = initialWorldId;
-  }, [initialWorldId, loadWorldGraph, validInitialWorld]);
+  }, [initialWorldId, loadWorldGraph, resolvedGraph]);
 
   // Keep browser URL aligned when travelling between worlds via portals
   useEffect(() => {
@@ -54,18 +65,19 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
 
   // Respond to browser Back / Forward buttons
   useEffect(() => {
+    if (!resolvedGraph) return;
     const onPopState = () => {
       const match = window.location.pathname.match(/^\/explore\/([^/]+)$/);
       const urlWorldId = match?.[1];
       if (!urlWorldId) return;
-      if (DEMO_WORLD_GRAPH.worlds.some((w) => w.id === urlWorldId)) {
+      if (resolvedGraph.worlds.some((w) => w.id === urlWorldId)) {
         lastPushedWorldRef.current = urlWorldId;
         setActiveWorld(urlWorldId, { pushHistory: false });
       }
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [setActiveWorld]);
+  }, [resolvedGraph, setActiveWorld]);
 
   // Respect system prefers-reduced-motion preference dynamically
   useEffect(() => {
@@ -157,27 +169,35 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
 
   if (!validInitialWorld) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-950 px-6 text-center text-slate-100">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-[#060b19] px-6 text-center text-slate-100">
         <p className="text-xs font-semibold tracking-[0.2em] text-amber-300 uppercase">
           World Not Found
         </p>
-        <h1 className="text-2xl font-semibold">Unknown World Identifier</h1>
-        <p className="max-w-md text-sm text-slate-400">
+        <h1 className="re-display text-3xl font-semibold">Unknown World Identifier</h1>
+        <p className="max-w-md text-sm leading-relaxed text-slate-400">
           The requested world &ldquo;{initialWorldId}&rdquo; does not exist in the active World
-          Graph.
+          Graph. Generated prototype worlds are stored for the current browser session only.
         </p>
-        <Link
-          href={`/explore/${ORIGIN_WORLD_ID}`}
-          className="rounded-xl border border-sky-400/50 bg-sky-500/15 px-4 py-2 text-sm font-medium text-sky-100 transition-colors hover:bg-sky-500/25"
-        >
-          Enter The Origin World
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/explore"
+            className="rounded-xl bg-sky-400 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-300"
+          >
+            Back to Discovery
+          </Link>
+          <Link
+            href={`/explore/${ORIGIN_WORLD_ID}`}
+            className="rounded-xl border border-sky-400/45 bg-sky-500/12 px-5 py-2.5 text-sm font-medium text-sky-100 transition-colors hover:bg-sky-500/24"
+          >
+            Enter The Origin World
+          </Link>
+        </div>
       </main>
     );
   }
 
   return (
-    <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-slate-950">
+    <div ref={containerRef} className="relative h-dvh w-screen overflow-hidden bg-[#060b19]">
       <RealityViewer />
       <PortalTransitionOverlay />
       <ExplorationHud
