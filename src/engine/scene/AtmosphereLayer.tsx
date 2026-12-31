@@ -127,10 +127,20 @@ export function AtmosphereLayer({ world, preset, animate }: AtmosphereLayerProps
   useEffect(() => {
     return () => {
       particleGeo.dispose();
+    };
+  }, [particleGeo]);
+
+  useEffect(() => {
+    return () => {
       starGeo?.dispose();
+    };
+  }, [starGeo]);
+
+  useEffect(() => {
+    return () => {
       particleSprite?.dispose();
     };
-  }, [particleGeo, particleSprite, starGeo]);
+  }, [particleSprite]);
 
   useFrame((_, delta) => {
     if (!animate) return;
@@ -180,7 +190,7 @@ export function AtmosphereLayer({ world, preset, animate }: AtmosphereLayerProps
         decay={2}
       />
 
-      <points ref={particlesRef} geometry={particleGeo}>
+      <points ref={particlesRef} geometry={particleGeo} raycast={() => null}>
         <pointsMaterial
           color={palette.particleColor}
           size={isMicro ? 0.34 : isCosmic ? 0.28 : 0.24}
@@ -193,7 +203,7 @@ export function AtmosphereLayer({ world, preset, animate }: AtmosphereLayerProps
       </points>
 
       {isCosmic && starGeo && (
-        <points ref={starsRef} geometry={starGeo}>
+        <points ref={starsRef} geometry={starGeo} raycast={() => null}>
           <pointsMaterial
             color="#e9f0ff"
             size={0.78}

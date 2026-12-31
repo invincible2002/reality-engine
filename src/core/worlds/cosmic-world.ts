@@ -217,8 +217,8 @@ export function buildCosmicWorld(seed = 2002): WorldSpec {
       category: "portal-anchor",
       geometry: "ring",
       transform: {
-        position: [-19, 4.2, 16],
-        rotation: [0, Math.PI * 0.28, 0],
+        position: [-16, 4.0, 20],
+        rotation: [0, Math.PI * 0.25, 0],
         scale: [2.2, 2.2, 2.2],
       },
       material: {
@@ -255,7 +255,7 @@ export function buildCosmicWorld(seed = 2002): WorldSpec {
       keyLightIntensity: 1.4,
     }),
     camera: {
-      position: [12, 23, 54],
+      position: [8, 24, 58],
       target: [0, 0, 0],
       fov: 52,
     },

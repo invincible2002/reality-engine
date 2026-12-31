@@ -15,6 +15,8 @@ interface PortalGateProps {
   readonly onTravel: (portalId: string) => void;
 }
 
+const _worldPos = new THREE.Vector3();
+
 function createPortalLabelTexture(label: string, accentColor: string): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
 
@@ -28,9 +30,8 @@ function createPortalLabelTexture(label: string, accentColor: string): THREE.Can
 
   ctx.clearRect(0, 0, width, height);
 
-  // Rounded dark translucent pill background
-  const padX = 16;
-  const padY = 16;
+  const padX = 14;
+  const padY = 14;
   const w = width - padX * 2;
   const h = height - padY * 2;
   const r = h / 2;
@@ -43,14 +44,14 @@ function createPortalLabelTexture(label: string, accentColor: string): THREE.Can
   ctx.arc(padX + r, padY + r, r, Math.PI / 2, -Math.PI / 2);
   ctx.closePath();
 
-  ctx.fillStyle = "rgba(8, 13, 26, 0.86)";
+  ctx.fillStyle = "rgba(6, 11, 22, 0.92)";
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = accentColor;
   ctx.stroke();
 
-  ctx.font = "600 32px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillStyle = "#f1f5f9";
+  ctx.font = "600 33px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#f8fafc";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(`${label}  ↗`, width / 2, height / 2 + 1);
@@ -63,8 +64,9 @@ function createPortalLabelTexture(label: string, accentColor: string): THREE.Can
 
 /**
  * Visually distinctive interactive 3D portal anchored to a validated WorldGraph edge.
- * Uses a native Three.js Sprite label (instead of DOM overlays) so labels obey 3D depth,
- * never punch through HUD drawers, and unmount cleanly on React 19.
+ * Uses a native Three.js Sprite label with gentle distance-adaptive scaling so labels
+ * remain readable across camera distances, respect HUD z-order, and avoid React 19
+ * DOM-portal unmount races.
  */
 export function PortalGate({
   connection,
@@ -74,8 +76,11 @@ export function PortalGate({
   animate,
   onTravel,
 }: PortalGateProps) {
+  const groupRef = useRef<THREE.Group>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerDiscRef = useRef<THREE.Mesh>(null);
+  const labelSpriteRef = useRef<THREE.Sprite>(null);
+  const hoveredRef = useRef<boolean>(false);
   const [hovered, setHovered] = useState(false);
 
   const color = connection.portal.color ?? "#60a5fa";
@@ -91,35 +96,64 @@ export function PortalGate({
     };
   }, [labelTexture]);
 
-  useFrame((_, delta) => {
-    if (!animate) return;
-    const step = Math.min(delta, 0.05);
-    if (outerRingRef.current) {
-      outerRingRef.current.rotation.z += step * (hovered ? 0.9 : 0.35);
+  useEffect(() => {
+    return () => {
+      if (hoveredRef.current && typeof document !== "undefined") {
+        document.body.style.cursor = "auto";
+        hoveredRef.current = false;
+      }
+    };
+  }, []);
+
+  useFrame((state, delta) => {
+    if (animate) {
+      const step = Math.min(delta, 0.05);
+      if (outerRingRef.current) {
+        outerRingRef.current.rotation.z += step * (hovered ? 0.9 : 0.35);
+      }
+      if (innerDiscRef.current) {
+        innerDiscRef.current.rotation.z -= step * (hovered ? 1.2 : 0.45);
+      }
     }
-    if (innerDiscRef.current) {
-      innerDiscRef.current.rotation.z -= step * (hovered ? 1.2 : 0.45);
+
+    const sprite = labelSpriteRef.current;
+    const group = groupRef.current;
+    if (sprite && group) {
+      group.getWorldPosition(_worldPos);
+      const distance = state.camera.position.distanceTo(_worldPos);
+      // Keep local label scale comfortable across zoom levels without blowing up or vanishing.
+      const adaptiveFactor = THREE.MathUtils.clamp(
+        (distance / 32) * (2 / Math.max(scale, 0.5)),
+        0.78,
+        1.55,
+      );
+      sprite.scale.set(3.2 * adaptiveFactor, 0.7 * adaptiveFactor, 1);
+      sprite.position.y = 1.48 + 0.22 * adaptiveFactor;
     }
   });
 
   const handleActivate = (event: ThreeEvent<MouseEvent>) => {
+    if (event.delta > 6) return;
     event.stopPropagation();
     onTravel(connection.portal.id);
   };
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
+    hoveredRef.current = true;
     setHovered(true);
     if (typeof document !== "undefined") document.body.style.cursor = "pointer";
   };
 
   const handlePointerOut = () => {
+    hoveredRef.current = false;
     setHovered(false);
     if (typeof document !== "undefined") document.body.style.cursor = "auto";
   };
 
   return (
     <group
+      ref={groupRef}
       name={`portal-${connection.portal.id}`}
       position={position}
       rotation={rotation}
@@ -157,7 +191,7 @@ export function PortalGate({
         />
       </mesh>
 
-      <mesh rotation={[0, 0, Math.PI / 4]}>
+      <mesh rotation={[0, 0, Math.PI / 4]} raycast={() => null}>
         <ringGeometry args={[1.2, 1.26, 4]} />
         <meshBasicMaterial
           color={color}
@@ -172,7 +206,8 @@ export function PortalGate({
 
       {labelTexture && (
         <sprite
-          position={[0, 1.62, 0]}
+          ref={labelSpriteRef}
+          position={[0, 1.7, 0]}
           scale={[3.2, 0.7, 1]}
           onClick={handleActivate}
           onPointerOver={handlePointerOver}

@@ -74,7 +74,7 @@ export function ExplorationHud({
       {/* Top Bar */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         {/* Title & Breadcrumbs */}
-        <div className="pointer-events-auto max-w-full rounded-2xl border border-slate-700/60 bg-slate-950/72 px-3.5 py-2.5 text-slate-100 shadow-lg backdrop-blur-xl sm:px-4">
+        <div className="pointer-events-auto max-w-[min(100%,26rem)] rounded-2xl border border-slate-700/60 bg-slate-950/72 px-3.5 py-2.5 text-slate-100 shadow-lg backdrop-blur-xl sm:px-4">
           <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.2em] text-sky-300 uppercase">
             <Link
               href="/"
@@ -98,8 +98,17 @@ export function ExplorationHud({
 
           {breadcrumbs.length > 0 && (
             <nav aria-label="World breadcrumbs" className="mt-1 flex flex-wrap items-center gap-1">
-              {breadcrumbs.map((crumb, index) => {
-                const isLast = index === breadcrumbs.length - 1;
+              {breadcrumbs.length > 4 && (
+                <span
+                  className="flex items-center gap-1 text-[11px] text-slate-500"
+                  aria-hidden="true"
+                >
+                  <span>…</span>
+                  <span>/</span>
+                </span>
+              )}
+              {breadcrumbs.slice(-4).map((crumb, index, visible) => {
+                const isLast = index === visible.length - 1;
                 return (
                   <span
                     key={`${crumb.id}-${index}`}
@@ -134,6 +143,8 @@ export function ExplorationHud({
             type="button"
             onClick={() => setPortalDrawerOpen(!portalDrawerOpen)}
             aria-expanded={portalDrawerOpen}
+            aria-label="Portals"
+            title="Portals"
             className="flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none"
             style={{
               backgroundColor: portalDrawerOpen ? "rgba(14,165,233,0.22)" : undefined,
@@ -147,6 +158,8 @@ export function ExplorationHud({
             type="button"
             onClick={() => setObjectListOpen(!objectListOpen)}
             aria-expanded={objectListOpen}
+            aria-label="Objects"
+            title="Objects"
             className="flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none"
             style={{
               backgroundColor: objectListOpen ? "rgba(14,165,233,0.22)" : undefined,

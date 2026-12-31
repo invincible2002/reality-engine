@@ -336,9 +336,9 @@ export function buildMicroWorld(seed = 3003): WorldSpec {
       category: "portal-anchor",
       geometry: "ring",
       transform: {
-        position: [-9.2, 0.2, 10.6],
-        rotation: [0, Math.PI * 0.22, 0],
-        scale: [1.9, 1.9, 1.9],
+        position: [-9.6, 0.6, 9.8],
+        rotation: [0, Math.PI * 0.2, 0],
+        scale: [1.85, 1.85, 1.85],
       },
       material: {
         color: "#d4a373",
@@ -374,7 +374,7 @@ export function buildMicroWorld(seed = 3003): WorldSpec {
       keyLightIntensity: 1.9,
     }),
     camera: {
-      position: [13, 6.2, 26.5],
+      position: [4, 5.5, 31],
       target: [0, 0.8, 0],
       fov: 48,
     },

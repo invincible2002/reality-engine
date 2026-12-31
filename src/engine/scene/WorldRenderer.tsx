@@ -72,7 +72,7 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
       {/* Realm-specific spatial framing elements */}
       {isOrigin && (
         <group name="origin-architectural-accents">
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -1.24, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -1.24, 0]} raycast={() => null}>
             <ringGeometry args={[17.7, 18.35, 72]} />
             <meshStandardMaterial
               color="#d4a373"
@@ -81,7 +81,7 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
               side={THREE.DoubleSide}
             />
           </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.6, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.6, 0]} raycast={() => null}>
             <ringGeometry args={[7.6, 7.82, 64]} />
             <meshStandardMaterial
               color="#7dd3fc"
@@ -90,7 +90,7 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
               side={THREE.DoubleSide}
             />
           </mesh>
-          <mesh position={[0, 1.3, 0]}>
+          <mesh position={[0, 1.3, 0]} raycast={() => null}>
             <cylinderGeometry args={[0.04, 0.24, 4.4, 16]} />
             <meshBasicMaterial color="#e7c69c" transparent opacity={0.14} depthWrite={false} />
           </mesh>
@@ -100,7 +100,7 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
       {isCosmic && orbitRadii.length > 0 && (
         <group name="cosmic-orbit-paths">
           {orbitRadii.map((radius) => (
-            <mesh key={radius} rotation={[Math.PI / 2, 0, 0]}>
+            <mesh key={radius} rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
               <ringGeometry args={[radius - 0.04, radius + 0.04, 96]} />
               <meshBasicMaterial
                 color="#6a85b6"
@@ -116,11 +116,11 @@ export function WorldRenderer({ preset }: WorldRendererProps) {
 
       {isMicro && (
         <group name="micro-condenser-rings">
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -7.2, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -7.2, 0]} raycast={() => null}>
             <ringGeometry args={[6, 6.25, 64]} />
             <meshBasicMaterial color="#4dd4c6" transparent opacity={0.24} side={THREE.DoubleSide} />
           </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -7.2, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -7.2, 0]} raycast={() => null}>
             <ringGeometry args={[12.2, 12.45, 72]} />
             <meshBasicMaterial color="#7de2d1" transparent opacity={0.16} side={THREE.DoubleSide} />
           </mesh>

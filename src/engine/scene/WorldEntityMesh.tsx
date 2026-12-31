@@ -58,7 +58,7 @@ function StarCorona({ scale, seed }: { readonly scale: number; readonly seed: nu
     <group>
       <pointLight color="#ffe3a8" intensity={65} distance={145} decay={1.1} />
       {glowTexture && (
-        <sprite scale={[scale * 4.4, scale * 4.4, 1]}>
+        <sprite scale={[scale * 4.4, scale * 4.4, 1]} raycast={() => null}>
           <spriteMaterial
             map={glowTexture}
             color="#ffca6b"
@@ -90,6 +90,7 @@ export function WorldEntityMesh({
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
   const orbitAngleRef = useRef<number>(0);
+  const hoveredRef = useRef<boolean>(false);
 
   const visual = useMemo(() => resolveEntityVisualConfig(entity, worldSeed), [entity, worldSeed]);
 
@@ -119,12 +120,52 @@ export function WorldEntityMesh({
     return generateHelixPoints(12, 0.95, 3.6, 1.8, [0, 0, 0]);
   }, [isHelix]);
 
+  const helixResources = useMemo(() => {
+    if (!isHelix) return null;
+    return {
+      geometry: new THREE.SphereGeometry(0.16, 10, 8),
+      strandA: new THREE.MeshStandardMaterial({
+        color: "#2dd4bf",
+        emissive: "#1b786c",
+        emissiveIntensity: 0.38,
+      }),
+      strandB: new THREE.MeshStandardMaterial({
+        color: "#e8a87c",
+        emissive: "#8a4822",
+        emissiveIntensity: 0.38,
+      }),
+    };
+  }, [isHelix]);
+
   useEffect(() => {
     return () => {
       geometry.dispose();
+    };
+  }, [geometry]);
+
+  useEffect(() => {
+    return () => {
       texture?.dispose();
     };
-  }, [geometry, texture]);
+  }, [texture]);
+
+  useEffect(() => {
+    if (!helixResources) return;
+    return () => {
+      helixResources.geometry.dispose();
+      helixResources.strandA.dispose();
+      helixResources.strandB.dispose();
+    };
+  }, [helixResources]);
+
+  useEffect(() => {
+    return () => {
+      if (hoveredRef.current && typeof document !== "undefined") {
+        document.body.style.cursor = "auto";
+        hoveredRef.current = false;
+      }
+    };
+  }, []);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
@@ -157,7 +198,7 @@ export function WorldEntityMesh({
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!entity.interactive) return;
+    if (!entity.interactive || event.delta > 6) return;
     event.stopPropagation();
     onSelect(entity.id);
   };
@@ -165,6 +206,7 @@ export function WorldEntityMesh({
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
     if (!entity.interactive) return;
     event.stopPropagation();
+    hoveredRef.current = true;
     onHoverChange(entity.id);
     if (typeof document !== "undefined") {
       document.body.style.cursor = "pointer";
@@ -173,6 +215,7 @@ export function WorldEntityMesh({
 
   const handlePointerOut = () => {
     if (!entity.interactive) return;
+    hoveredRef.current = false;
     onHoverChange(null);
     if (typeof document !== "undefined") {
       document.body.style.cursor = "auto";
@@ -263,26 +306,26 @@ export function WorldEntityMesh({
         </group>
       )}
 
-      {isHelix && helixPoints.length > 0 && (
+      {isHelix && helixPoints.length > 0 && helixResources && (
         <group>
           {helixPoints.map((pt) => (
             <mesh
               key={`${pt.strand}-${pt.index}`}
               position={[pt.position[0], pt.position[1], pt.position[2]]}
-            >
-              <sphereGeometry args={[0.16, 10, 8]} />
-              <meshStandardMaterial
-                color={pt.strand === 0 ? "#2dd4bf" : "#e8a87c"}
-                emissive={pt.strand === 0 ? "#1b786c" : "#8a4822"}
-                emissiveIntensity={0.38}
-              />
-            </mesh>
+              geometry={helixResources.geometry}
+              material={pt.strand === 0 ? helixResources.strandA : helixResources.strandB}
+              raycast={() => null}
+            />
           ))}
         </group>
       )}
 
       {isSelected && (
-        <mesh rotation={[Math.PI / 2, 0, 0]} scale={isMembrane ? 1 : maxDim * 1.38}>
+        <mesh
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={isMembrane ? 1 : maxDim * 1.38}
+          raycast={() => null}
+        >
           <ringGeometry args={[0.92, 1.0, 64]} />
           <meshBasicMaterial
             color="#7dd3fc"

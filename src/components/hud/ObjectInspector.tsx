@@ -58,7 +58,7 @@ export function ObjectInspector() {
     <aside
       aria-label="Object inspector"
       data-testid="object-inspector"
-      className="pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[55vh] overflow-y-auto rounded-2xl border border-slate-700/70 bg-slate-950/85 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:top-20 sm:right-4 sm:bottom-auto sm:left-auto sm:w-80 sm:max-h-[calc(100dvh-7rem)]"
+      className="pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[55vh] overflow-y-auto rounded-2xl border border-slate-700/70 bg-slate-950/85 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:top-24 sm:right-4 sm:bottom-auto sm:left-auto sm:max-h-[calc(100dvh-8rem)] sm:w-80"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

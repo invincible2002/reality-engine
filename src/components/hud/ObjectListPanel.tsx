@@ -30,7 +30,7 @@ export function ObjectListPanel() {
     <aside
       aria-label="Interactive objects"
       data-testid="object-list-panel"
-      className="pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[60vh] overflow-y-auto rounded-2xl border border-slate-700/70 bg-slate-950/88 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:top-20 sm:right-4 sm:bottom-auto sm:left-auto sm:w-80"
+      className="pointer-events-auto fixed right-3 bottom-3 left-3 z-30 max-h-[60vh] overflow-y-auto rounded-2xl border border-slate-700/70 bg-slate-950/88 p-4 text-slate-100 shadow-2xl backdrop-blur-xl sm:top-24 sm:right-4 sm:bottom-auto sm:left-auto sm:max-h-[calc(100dvh-8rem)] sm:w-80"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold tracking-wide text-white">World Objects</h2>

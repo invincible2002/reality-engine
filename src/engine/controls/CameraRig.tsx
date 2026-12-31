@@ -55,7 +55,7 @@ export function CameraRig() {
     const currentFov = activeCamera instanceof THREE.PerspectiveCamera ? activeCamera.fov : 50;
     const targetFov = cameraCommand.fov ?? currentFov;
 
-    if (reducedMotion || motionPaused) {
+    if (cameraCommand.immediate || reducedMotion || motionPaused) {
       activeCamera.position.set(...cameraCommand.position);
       if (controls) {
         controls.target.set(...cameraCommand.target);

@@ -105,6 +105,7 @@ export const createWorldSlice: StateCreator<RealityStoreState, [], [], WorldSlic
             position: initialWorld.camera.position,
             target: initialWorld.camera.target,
             fov: initialWorld.camera.fov,
+            immediate: true,
           }
         : null,
     });
@@ -140,6 +141,8 @@ export const createWorldSlice: StateCreator<RealityStoreState, [], [], WorldSlic
       selectedEntityId: null,
       hoveredEntityId: null,
       inspectorOpen: false,
+      portalDrawerOpen: false,
+      objectListOpen: false,
       history: nextHistory,
       historyIndex: nextIndex,
       lastError: null,
@@ -149,6 +152,7 @@ export const createWorldSlice: StateCreator<RealityStoreState, [], [], WorldSlic
         position: targetWorld.camera.position,
         target: targetWorld.camera.target,
         fov: targetWorld.camera.fov,
+        immediate: true,
       },
     });
     return true;
@@ -175,10 +179,13 @@ export const createSelectionSlice: StateCreator<RealityStoreState, [], [], Selec
       return;
     }
 
-    set({
+    const openInspector = options?.openInspector ?? true;
+    set((state) => ({
       selectedEntityId: entityId,
-      inspectorOpen: options?.openInspector ?? true,
-    });
+      inspectorOpen: openInspector,
+      portalDrawerOpen: openInspector ? false : state.portalDrawerOpen,
+      objectListOpen: openInspector ? false : state.objectListOpen,
+    }));
   },
 
   setHoveredEntity: (entityId) => {
@@ -309,6 +316,7 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
           position: spawnPos,
           target: targetWorld.camera.target,
           fov: targetWorld.camera.fov,
+          immediate: true,
         },
       });
       return true;
@@ -316,6 +324,8 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
 
     set({
       portalDrawerOpen: false,
+      objectListOpen: false,
+      inspectorOpen: false,
       lastError: null,
       activeTransition: {
         portalId: connection.portal.id,
@@ -352,6 +362,8 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
         selectedEntityId: null,
         hoveredEntityId: null,
         inspectorOpen: false,
+        portalDrawerOpen: false,
+        objectListOpen: false,
         history: nextHistory,
         historyIndex: nextIndex,
         activeTransition: { ...activeTransition, phase: "entering" },
@@ -361,6 +373,7 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
           position: spawnPos,
           target: targetWorld.camera.target,
           fov: targetWorld.camera.fov,
+          immediate: true,
         },
       });
       return;
@@ -385,6 +398,8 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
       selectedEntityId: null,
       hoveredEntityId: null,
       inspectorOpen: false,
+      portalDrawerOpen: false,
+      objectListOpen: false,
       activeTransition: null,
       lastError: null,
       cameraCommand: {
@@ -393,6 +408,7 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
         position: targetWorld.camera.position,
         target: targetWorld.camera.target,
         fov: targetWorld.camera.fov,
+        immediate: true,
       },
     });
     return targetId;
@@ -414,6 +430,8 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
       selectedEntityId: null,
       hoveredEntityId: null,
       inspectorOpen: false,
+      portalDrawerOpen: false,
+      objectListOpen: false,
       activeTransition: null,
       lastError: null,
       cameraCommand: {
@@ -422,6 +440,7 @@ export const createNavigationSlice: StateCreator<RealityStoreState, [], [], Navi
         position: targetWorld.camera.position,
         target: targetWorld.camera.target,
         fov: targetWorld.camera.fov,
+        immediate: true,
       },
     });
     return targetId;
@@ -462,11 +481,13 @@ export const createUiSlice: StateCreator<RealityStoreState, [], [], UiSlice> = (
     set((state) => ({
       portalDrawerOpen: open,
       objectListOpen: open ? false : state.objectListOpen,
+      inspectorOpen: open ? false : state.inspectorOpen,
     })),
   setObjectListOpen: (open) =>
     set((state) => ({
       objectListOpen: open,
       portalDrawerOpen: open ? false : state.portalDrawerOpen,
+      inspectorOpen: open ? false : state.inspectorOpen,
     })),
   setQualityTier: (tier) => set({ qualityTier: tier }),
   setIsFullscreen: (fullscreen) => set({ isFullscreen: fullscreen }),

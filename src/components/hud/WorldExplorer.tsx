@@ -104,7 +104,7 @@ export function WorldExplorer({ initialWorldId }: WorldExplorerProps) {
       lastPushedWorldRef.current = targetId;
       const targetPath = `/explore/${targetId}`;
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ worldId: targetId }, "", targetPath);
+        window.history.replaceState({ worldId: targetId }, "", targetPath);
       }
     },
     [navigateBack, navigateForward],

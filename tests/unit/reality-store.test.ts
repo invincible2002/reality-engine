@@ -78,15 +78,54 @@ describe("RealityStore state management", () => {
 
   it("keeps drawer toggles mutually exclusive and updates motion/quality flags", () => {
     const store = createRealityStore();
+    store.getState().loadWorldGraph(DEMO_WORLD_GRAPH, ORIGIN_WORLD_ID);
+
     store.getState().setPortalDrawerOpen(true);
     expect(store.getState().portalDrawerOpen).toBe(true);
     store.getState().setObjectListOpen(true);
     expect(store.getState().objectListOpen).toBe(true);
     expect(store.getState().portalDrawerOpen).toBe(false);
 
+    // Selecting an entity closes portal/object drawers so panels never stack
+    store.getState().selectEntity("origin-nexus-core", { openInspector: true });
+    expect(store.getState().inspectorOpen).toBe(true);
+    expect(store.getState().objectListOpen).toBe(false);
+    expect(store.getState().portalDrawerOpen).toBe(false);
+
+    // Opening portal drawer collapses inspector without crashing
+    store.getState().setPortalDrawerOpen(true);
+    expect(store.getState().portalDrawerOpen).toBe(true);
+    expect(store.getState().inspectorOpen).toBe(false);
+
     store.getState().setQualityTier("low");
     expect(store.getState().qualityTier).toBe("low");
     store.getState().toggleMotionPaused();
     expect(store.getState().motionPaused).toBe(true);
+  });
+
+  it("snaps camera immediately on world switches and clears stale selection", () => {
+    const store = createRealityStore();
+    store.getState().loadWorldGraph(DEMO_WORLD_GRAPH, ORIGIN_WORLD_ID);
+    expect(store.getState().cameraCommand?.immediate).toBe(true);
+
+    store.getState().resetCamera();
+    expect(store.getState().cameraCommand?.immediate).toBeUndefined();
+
+    store.getState().selectEntity("origin-nexus-core");
+    store.getState().focusSelectedEntity();
+    expect(store.getState().cameraCommand?.immediate).toBeUndefined();
+
+    store.getState().travelThroughPortal("portal-origin-to-cosmic");
+    store.getState().completePortalTransition();
+    expect(store.getState().activeWorldId).toBe(COSMIC_WORLD_ID);
+    expect(store.getState().selectedEntityId).toBeNull();
+    expect(store.getState().inspectorOpen).toBe(false);
+    expect(store.getState().cameraCommand?.immediate).toBe(true);
+
+    store.getState().selectEntity("cosmic-star-helion");
+    store.getState().navigateBack();
+    expect(store.getState().activeWorldId).toBe(ORIGIN_WORLD_ID);
+    expect(store.getState().selectedEntityId).toBeNull();
+    expect(store.getState().cameraCommand?.immediate).toBe(true);
   });
 });

@@ -157,38 +157,42 @@ export function RealityCanvas() {
     );
   }
 
-  if (contextLost) {
-    return (
-      <WebGLFallbackView reason="The WebGL graphics context was interrupted. Waiting for recovery, or use the controls below to continue exploring." />
-    );
-  }
-
   return (
     <RealityErrorBoundary>
       <div className="relative h-full w-full" data-testid="reality-canvas-container">
-        <Canvas
-          role="img"
-          aria-label={`Interactive 3D view of ${world?.title ?? "REALITY ENGINE"}`}
-          shadows={preset.shadows}
-          dpr={preset.dpr}
-          camera={{
-            position: world?.camera.position ?? [0, 8, 22],
-            fov: world?.camera.fov ?? 50,
-            near: 0.1,
-            far: 400,
-          }}
-          gl={{
-            antialias: resolvedTier !== "low",
-            powerPreference: "high-performance",
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
-          }}
-          onCreated={handleCreated}
-          onPointerMissed={() => clearSelection()}
+        <div
+          className={contextLost ? "pointer-events-none h-full w-full opacity-0" : "h-full w-full"}
         >
-          <WorldRenderer preset={preset} />
-          <CameraRig />
-        </Canvas>
+          <Canvas
+            role="img"
+            aria-label={`Interactive 3D view of ${world?.title ?? "REALITY ENGINE"}`}
+            shadows={preset.shadows}
+            dpr={preset.dpr}
+            camera={{
+              position: world?.camera.position ?? [0, 8, 22],
+              fov: world?.camera.fov ?? 50,
+              near: 0.1,
+              far: 400,
+            }}
+            gl={{
+              antialias: resolvedTier !== "low",
+              powerPreference: "high-performance",
+              toneMapping: THREE.ACESFilmicToneMapping,
+              toneMappingExposure: 1.05,
+            }}
+            onCreated={handleCreated}
+            onPointerMissed={() => clearSelection()}
+          >
+            <WorldRenderer preset={preset} />
+            <CameraRig />
+          </Canvas>
+        </div>
+
+        {contextLost && (
+          <div className="absolute inset-0 z-10">
+            <WebGLFallbackView reason="The WebGL graphics context was interrupted. Waiting for recovery, or use the controls below to continue exploring." />
+          </div>
+        )}
       </div>
     </RealityErrorBoundary>
   );

@@ -10,6 +10,7 @@ export interface CameraCommand {
   readonly position: Vec3;
   readonly target: Vec3;
   readonly fov?: number;
+  readonly immediate?: boolean;
 }
 
 export interface PortalTransitionState {
